@@ -1,0 +1,15 @@
+{
+  "name": "uae-dental-erp-hamada-gomaa",
+  "version": "3.0.0",
+  "description": "UAE Dental Clinic Management & ERP System — Registered & Developed by Hamada Gomaa",
+  "author": "Hamada Gomaa",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win11": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}

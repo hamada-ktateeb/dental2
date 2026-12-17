@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info:
+  title: UAE Dental Clinic Management & ERP API
+  version: 1.0.0
+  description: REST & FHIR R4 API for Multi-Branch UAE Dental Clinics (AED, FTA VAT, MoF eInvoicing ASP/Peppol, NABIDH/Malaffi/Riayati Staging)
+servers:
+  - url: https://api.uaedentalerp.ae/api/v1
+    description: UAE Cloud Data-Resident Production Endpoint
+paths:
+  /health:
+    get:
+      summary: System & compliance health check
+      responses:
+        '200': { description: Operational status }
+  /patients:
+    post:
+      summary: Register patient EMR (with MRN & Emirates ID duplicate check)
+      responses:
+        '201': { description: Patient created }
+        '409': { description: Duplicate MRN/Emirates ID/Phone }
+  /appointments:
+    post:
+      summary: Book conflict-free appointment by branch & dentist
+      responses:
+        '201': { description: Appointment scheduled }
+        '409': { description: Slot conflict detected }
+  /invoices:
+    post:
+      summary: Issue UAE VAT invoice, auto-post double-entry journal, and generate Peppol payload for B2B/B2G
+      responses:
+        '201': { description: Invoice finalized and posted }
+  /accounting/trial-balance:
+    get:
+      summary: Retrieve live balanced Trial Balance in AED
+      responses:
+        '200': { description: Balanced Trial Balance }
+  /fhir/r4/Patient/{id}:
+    get:
+      summary: Export FHIR R4 Patient resource for NABIDH / Malaffi / Riayati certification staging
+      responses:
+        '200': { description: FHIR R4 Patient JSON }

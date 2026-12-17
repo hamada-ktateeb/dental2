@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="manifest" href="./manifest.json">
+  <title>تطبيق الطبيب — عيادات الأسنان</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 40px; }
+    header { background: #0f766e; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 16px; margin: 0; }
+    .badge { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .wrap { padding: 14px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
+    .card h2 { font-size: 13px; color: #5eead4; margin: 0 0 8px 0; }
+    .appt { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .appt-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .pill { padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; background: #0f766e; color: #fff; }
+    .pill-warn { background: #be123c; }
+    .btn { border: none; background: #0f766e; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; width: 100%; margin-top: 6px; cursor: pointer; }
+    .btn-sec { background: #334155; }
+    input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 12px; }
+    .status { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>تطبيق الطبيب — المزامنة المباشرة</h1>
+    <span id="conn-badge" class="badge">جاهز للمزامنة</span>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h2>الاتصال بخادم العيادة (نفس الشبكة / Wi-Fi)</h2>
+      <input id="server-url" placeholder="http://192.168.1.50:3000" />
+      <button class="btn" onclick="syncFromServer()">تحديث المواعيد والحالات الآن</button>
+      <div id="sync-status" class="status">اضغط تحديث لسحب بيانات المرضى والمواعيد من الكمبيوتر الرئيسي.</div>
+    </div>
+    <div class="card">
+      <h2>مواعيد اليوم وتنبيهات الحساسية</h2>
+      <div id="appt-list"></div>
+    </div>
+  </div>
+  <script>
+    const defaultServer = location.protocol.startsWith('http') ? location.origin : 'http://192.168.1.50:3000';
+    document.getElementById('server-url').value = localStorage.getItem('clinic_server_url') || defaultServer;
+    let demoAppts = [
+      { id: 'APT-201', time: '10:00', patient: 'أحمد الظاهري (MRN-2026-0001)', doctor: 'د. خالد المنصوري', allergy: 'Penicillin', proc: 'زراعة سن #46', status: 'IN_CHAIR' },
+      { id: 'APT-202', time: '11:30', patient: 'فاطمة السويدي (MRN-2026-0002)', doctor: 'د. ريم السويدي', allergy: 'لا يوجد', proc: 'تجربة فينير (x2)', status: 'CONFIRMED' }
+    ];
+    let lastPayload = null;
+
+    function renderList(items) {
+      const box = document.getElementById('appt-list');
+      box.innerHTML = items.map((a, idx) => `
+        <div class="appt">
+          <div class="appt-top">
+            <strong>${a.time} — ${a.patient}</strong>
+            <span class="pill">${a.status}</span>
+          </div>
+          <div style="font-size:12px; color:#cbd5e1;">${a.doctor} • ${a.proc}</div>
+          ${a.allergy && a.allergy !== 'لا يوجد' ? `<div style="margin-top:4px;"><span class="pill pill-warn">⚠ حساسية: ${a.allergy}</span></div>` : ''}
+          <button class="btn btn-sec" onclick="advanceStatus(${idx})">تحديث الحالة (على الكرسي / مكتمل)</button>
+        </div>
+      `).join('');
+    }
+
+    async function syncFromServer() {
+      const base = document.getElementById('server-url').value.replace(/\/+$/, '');
+      localStorage.setItem('clinic_server_url', base);
+      try {
+        const res = await fetch(base + '/api/state');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        lastPayload = data.payload;
+        document.getElementById('conn-badge').textContent = 'متصل ✓';
+        document.getElementById('sync-status').textContent = 'آخر مزامنة: ' + new Date().toLocaleTimeString();
+        if (lastPayload && Array.isArray(lastPayload.appointments) && lastPayload.patients) {
+          const mapped = lastPayload.appointments.map(ap => {
+            const p = lastPayload.patients.find(x => x.id === ap.patientId) || {};
+            return { id: ap.id, time: ap.time, patient: (p.nameAr || ap.patientId) + ' (' + (p.mrn || '') + ')', doctor: ap.dentistId, allergy: (p.allergies || []).join(', ') || 'لا يوجد', proc: ap.serviceId, status: ap.status };
+          });
+          renderList(mapped);
+          return;
+        }
+      } catch (e) {
+        document.getElementById('conn-badge').textContent = 'وضع محلي';
+        document.getElementById('sync-status').textContent = 'تعذر الاتصال بالخادم — يتم عرض بيانات محلية مؤقتاً.';
+      }
+      renderList(demoAppts);
+    }
+
+    function advanceStatus(idx) {
+      if (!demoAppts[idx]) return;
+      demoAppts[idx].status = demoAppts[idx].status === 'IN_CHAIR' ? 'COMPLETED' : 'IN_CHAIR';
+      renderList(demoAppts);
+    }
+
+    renderList(demoAppts);
+  </script>
+</body>
+</html>

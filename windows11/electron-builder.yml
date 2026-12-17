@@ -1,0 +1,35 @@
+appId: ae.dentalclinic.erp
+productName: UAE Dental Clinic ERP
+copyright: Copyright (c) 2026 Hamada Gomaa
+asar: true
+directories:
+  output: dist
+files:
+  - main.js
+  - preload.js
+  - package.json
+  - assets/**/*
+  - from: ../frontend
+    to: frontend
+    filter:
+      - "**/*"
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  publisherName: Hamada Gomaa
+  verifyUpdateCodeSignature: false
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: UAE Dental Clinic ERP
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  include: installer.nsh

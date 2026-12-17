@@ -1,0 +1,44 @@
+erDiagram
+    ORGANIZATIONS ||--o{ BRANCHES : "operates"
+    ORGANIZATIONS ||--o{ USERS : "employs"
+    ROLES ||--o{ USERS : "assigned_to"
+    ROLES ||--o{ ROLE_PERMISSIONS : "defines"
+    BRANCHES ||--o{ STAFF_PROFILES : "houses"
+    USERS ||--o| STAFF_PROFILES : "links"
+
+    ORGANIZATIONS ||--o{ PATIENTS : "registers"
+    BRANCHES ||--o{ PATIENTS : "primary_branch"
+    PATIENTS ||--o{ PATIENT_ATTACHMENTS : "stores_imaging_consents"
+    PATIENTS ||--o{ DENTAL_CHART_ENTRIES : "fdi_chart"
+    PATIENTS ||--o{ TREATMENT_PLANS : "has_plans"
+    TREATMENT_PLANS ||--o{ TREATMENT_PLAN_ITEMS : "contains_phases"
+    SERVICES_CATALOG ||--o{ TREATMENT_PLAN_ITEMS : "prices_vat"
+
+    BRANCHES ||--o{ APPOINTMENTS : "schedules"
+    PATIENTS ||--o{ APPOINTMENTS : "books"
+    STAFF_PROFILES ||--o{ APPOINTMENTS : "assigned_dentist"
+
+    ORGANIZATIONS ||--o{ CHART_OF_ACCOUNTS : "maintains"
+    BRANCHES ||--o{ JOURNAL_ENTRIES : "posts_immutable"
+    JOURNAL_ENTRIES ||--o{ JOURNAL_ENTRY_LINES : "balanced_debits_credits"
+    CHART_OF_ACCOUNTS ||--o{ JOURNAL_ENTRY_LINES : "classifies"
+
+    PATIENTS ||--o{ INVOICES : "billed_via"
+    INVOICES ||--o| JOURNAL_ENTRIES : "auto_posts"
+    INVOICES ||--o{ PAYMENTS : "settled_by"
+    PAYMENTS ||--o| JOURNAL_ENTRIES : "auto_posts"
+
+    INSURANCE_PAYERS ||--o{ INSURANCE_CLAIMS : "adjudicates"
+    INVOICES ||--o{ INSURANCE_CLAIMS : "claimed_on"
+
+    INVENTORY_ITEMS ||--o{ INVENTORY_BATCHES : "tracks_expiry_lot"
+    BRANCHES ||--o{ INVENTORY_BATCHES : "holds_stock"
+    BRANCHES ||--o{ DENTAL_LAB_ORDERS : "submits"
+    DENTAL_LAB_ORDERS ||--o| JOURNAL_ENTRIES : "accrues_lab_cost"
+
+    BRANCHES ||--o{ PAYROLL_RUNS : "processes"
+    PAYROLL_RUNS ||--o| JOURNAL_ENTRIES : "accrues_payroll"
+
+    ORGANIZATIONS ||--o{ AUDIT_LOGS : "immutable_trail"
+    BRANCHES ||--o{ CCTV_ACCESS_LOGS : "privacy_guarded"
+    BRANCHES ||--o{ HIE_INTEGRATION_QUEUE : "fhir_hl7_peppol"

@@ -1,0 +1,9 @@
+{
+  "name": "UAE Dental Doctor App",
+  "short_name": "Dental Dr",
+  "start_url": "./doctor_mobile.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "orientation": "portrait"
+}

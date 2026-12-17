@@ -1,0 +1,25 @@
+name: Build Windows 11 EXE Installer (Hamada Gomaa)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Integration Tests
+        run: node --test backend/tests/integration.test.js
+      - name: Build Windows 11 NSIS & Portable EXE
+        working-directory: windows11
+        run: |
+          npm install
+          npm run build:win
+      - name: Upload Windows .EXE Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UAE-Dental-ERP-Windows11-EXE
+          path: windows11/dist/*.exe

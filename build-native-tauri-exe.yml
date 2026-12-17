@@ -1,0 +1,39 @@
+name: Build Standalone Native Windows 11 EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "master"]
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build-windows-native:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Rust Stable Toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Cargo Build Artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-native/src-tauri
+      - name: Verify Package SHA-256 Integrity Manifest
+        run: node -e "const p=require('path');const {verifyIntegrityManifest}=require('./backend/integrity-guard');const r=verifyIntegrityManifest(process.cwd(),p.join(process.cwd(),'security','integrity-manifest.json'));console.log(r);if(!r.ok)process.exit(1);"
+      - name: Run All 14 Integration Tests
+        run: node --test backend/tests/integration.test.js
+      - name: Build Tauri v2 Standalone Windows 11 Installer (.exe / .msi)
+        working-directory: desktop-native
+        run: npx --yes @tauri-apps/cli@2 build
+      - name: Upload Windows 11 Installer Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UAE-Dental-ERP-Windows11-Native-Installer
+          retention-days: 90
+          path: |
+            desktop-native/src-tauri/target/release/bundle/nsis/*.exe
+            desktop-native/src-tauri/target/release/bundle/msi/*.msi
